@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-01
+
 ### Added
 
 - `CODEOWNERS` assigning ownership of the whole codebase to the DataDog OSPO team.
@@ -69,5 +71,6 @@ Last version published by the original authors of `contributor-assistant/github-
 For changes prior to 2.6.1, see the original project's
 [releases page](https://github.com/contributor-assistant/github-action/releases).
 
-[Unreleased]: https://github.com/DataDog/contributor-assistant-github-action/compare/v2.6.1...HEAD
+[Unreleased]: https://github.com/DataDog/contributor-assistant-github-action/compare/v2.6.2...HEAD
+[2.6.2]: https://github.com/DataDog/contributor-assistant-github-action/compare/v2.6.1...v2.6.2
 [2.6.1]: https://github.com/contributor-assistant/github-action/releases/tag/v2.6.1
