@@ -41,6 +41,9 @@ export const getUseDcoFlag = (): string =>
 export const getCustomPrSignComment = (): string =>
   core.getInput('custom-pr-sign-comment', { required: false })
 
+export const getCustomSignInstructions = (): string =>
+  core.getInput('custom-sign-instructions', { required: false })
+
 export const lockPullRequestAfterMerge = (): string =>
   core.getInput('lock-pullrequest-aftermerge', { required: false })
 

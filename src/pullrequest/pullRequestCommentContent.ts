@@ -8,7 +8,9 @@ function signingInstructions(signature: string): string {
     // Keep custom signatures containing Markdown fences inside a single copyable block.
     const backticks = signature.match(/`+/g) || []
     const fence = '`'.repeat(Math.max(3, ...backticks.map(run => run.length + 1)))
-    return `After reading the document, copy the text below and post it as a **new comment on this pull request**:\n\n${fence}\n${signature}\n${fence}\n\n`
+    const instructions = input.getCustomSignInstructions() ||
+        'After reading the document, copy the text below and post it as a **new comment on this pull request**:'
+    return `${instructions}\n\n${fence}\n${signature}\n${fence}\n\n`
 }
 
 export function commentContent(signed: boolean, committerMap: CommitterMap): string {

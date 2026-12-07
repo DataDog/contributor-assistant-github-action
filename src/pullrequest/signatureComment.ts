@@ -54,20 +54,33 @@ export default async function signatureWithPRComment(committerMap: CommitterMap,
 
 }
 
-function isCommentSignedByUser(comment: string, commentAuthor: string): boolean {
+export function isCommentSignedByUser(rawComment: string, commentAuthor: string): boolean {
     if (commentAuthor === 'github-actions[bot]') {
         return false
     }
-    if (getCustomPrSignComment() !== "") {
-        return getCustomPrSignComment().toLowerCase() === comment
+    const comment = rawComment.trim().toLowerCase()
+    const customSignature = getCustomPrSignComment()
+    if (customSignature) {
+        return customSignature.toLowerCase() === stripCodeFences(comment)
     }
     // using a `string` true or false purposely as github action input cannot have a boolean value
+    // the `m` flag lets the signature line match inside multi-line comments such as
+    // fenced copies of the signing block or quote replies to the bot's prompt
     switch (getUseDcoFlag()) {
         case 'true':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*dco \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*dco.*$/) !== null
+            return comment.match(/^.*i \s*have \s*read \s*the \s*dco \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*dco.*$/m) !== null
         case 'false':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*cla \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*cla.*$/) !== null
+            return comment.match(/^.*i \s*have \s*read \s*the \s*cla \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*cla.*$/m) !== null
         default:
             return false
     }
+}
+
+// Contributors may copy the fenced signing block including its fence lines, quote
+// the bot's prompt in a reply, or paste the whole prompt back. Remove quote markers
+// and code fences so the signature itself is what gets compared.
+function stripCodeFences(comment: string): string {
+    const unquoted = comment.replace(/^>\s?/gm, '')
+    const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(`{3,}|~{3,})[ \t]*$/m)
+    return fenced ? fenced[2].trim() : unquoted
 }

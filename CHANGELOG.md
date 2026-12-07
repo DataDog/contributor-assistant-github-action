@@ -14,10 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `custom-sign-instructions` input to override the instruction sentence shown
+  above the copyable signing block.
+
 ### Changed
 
 - CLA and DCO signing prompts now show the signing text in a copyable code block
   and explicitly ask contributors to post it as a new comment on the pull request.
+- Signature detection accepts comments that still contain the code fences of the
+  signing block, quote the bot's prompt in a reply, or embed the signature line
+  inside a longer comment.
 
 ## [2.6.2] - 2026-12-01
 

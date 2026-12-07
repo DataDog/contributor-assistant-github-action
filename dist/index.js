@@ -669,7 +669,9 @@ function signingInstructions(signature) {
     // Keep custom signatures containing Markdown fences inside a single copyable block.
     const backticks = signature.match(/`+/g) || [];
     const fence = '`'.repeat(Math.max(3, ...backticks.map(run => run.length + 1)));
-    return `After reading the document, copy the text below and post it as a **new comment on this pull request**:\n\n${fence}\n${signature}\n${fence}\n\n`;
+    const instructions = input.getCustomSignInstructions() ||
+        'After reading the document, copy the text below and post it as a **new comment on this pull request**:';
+    return `${instructions}\n\n${fence}\n${signature}\n${fence}\n\n`;
 }
 function commentContent(signed, committerMap) {
     // using a `string` true or false purposely as github action input cannot have a boolean value
@@ -830,6 +832,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.isCommentSignedByUser = void 0;
 const octokit_1 = __nccwpck_require__(3258);
 const github_1 = __nccwpck_require__(5438);
 const getInputs_1 = __nccwpck_require__(3611);
@@ -879,22 +882,35 @@ function signatureWithPRComment(committerMap, committers) {
     });
 }
 exports["default"] = signatureWithPRComment;
-function isCommentSignedByUser(comment, commentAuthor) {
+function isCommentSignedByUser(rawComment, commentAuthor) {
     if (commentAuthor === 'github-actions[bot]') {
         return false;
     }
-    if ((0, getInputs_1.getCustomPrSignComment)() !== "") {
-        return (0, getInputs_1.getCustomPrSignComment)().toLowerCase() === comment;
+    const comment = rawComment.trim().toLowerCase();
+    const customSignature = (0, getInputs_1.getCustomPrSignComment)();
+    if (customSignature) {
+        return customSignature.toLowerCase() === stripCodeFences(comment);
     }
     // using a `string` true or false purposely as github action input cannot have a boolean value
+    // the `m` flag lets the signature line match inside multi-line comments such as
+    // fenced copies of the signing block or quote replies to the bot's prompt
     switch ((0, getInputs_1.getUseDcoFlag)()) {
         case 'true':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*dco \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*dco.*$/) !== null;
+            return comment.match(/^.*i \s*have \s*read \s*the \s*dco \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*dco.*$/m) !== null;
         case 'false':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*cla \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*cla.*$/) !== null;
+            return comment.match(/^.*i \s*have \s*read \s*the \s*cla \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*cla.*$/m) !== null;
         default:
             return false;
     }
+}
+exports.isCommentSignedByUser = isCommentSignedByUser;
+// Contributors may copy the fenced signing block including its fence lines, quote
+// the bot's prompt in a reply, or paste the whole prompt back. Remove quote markers
+// and code fences so the signature itself is what gets compared.
+function stripCodeFences(comment) {
+    const unquoted = comment.replace(/^>\s?/gm, '');
+    const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(`{3,}|~{3,})[ \t]*$/m);
+    return fenced ? fenced[2].trim() : unquoted;
 }
 
 
@@ -1065,7 +1081,7 @@ var __importStar = (this && this.__importStar) || function (mod) {
     return result;
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.suggestRecheck = exports.lockPullRequestAfterMerge = exports.getCustomPrSignComment = exports.getUseDcoFlag = exports.getCustomAllSignedPrComment = exports.getCustomNotSignedPrComment = exports.getCreateFileCommitMessage = exports.getSignedCommitMessage = exports.getEmptyCommitFlag = exports.getAllowListItem = exports.getBranch = exports.getPathToDocument = exports.getPathToSignatures = exports.getRemoteOrgName = exports.getRemoteRepoName = void 0;
+exports.suggestRecheck = exports.lockPullRequestAfterMerge = exports.getCustomSignInstructions = exports.getCustomPrSignComment = exports.getUseDcoFlag = exports.getCustomAllSignedPrComment = exports.getCustomNotSignedPrComment = exports.getCreateFileCommitMessage = exports.getSignedCommitMessage = exports.getEmptyCommitFlag = exports.getAllowListItem = exports.getBranch = exports.getPathToDocument = exports.getPathToSignatures = exports.getRemoteOrgName = exports.getRemoteRepoName = void 0;
 const core = __importStar(__nccwpck_require__(2186));
 const getRemoteRepoName = () => {
     return core.getInput('remote-repository-name', { required: false });
@@ -1097,6 +1113,8 @@ const getUseDcoFlag = () => core.getInput('use-dco-flag', { required: false });
 exports.getUseDcoFlag = getUseDcoFlag;
 const getCustomPrSignComment = () => core.getInput('custom-pr-sign-comment', { required: false });
 exports.getCustomPrSignComment = getCustomPrSignComment;
+const getCustomSignInstructions = () => core.getInput('custom-sign-instructions', { required: false });
+exports.getCustomSignInstructions = getCustomSignInstructions;
 const lockPullRequestAfterMerge = () => core.getInput('lock-pullrequest-aftermerge', { required: false });
 exports.lockPullRequestAfterMerge = lockPullRequestAfterMerge;
 const suggestRecheck = () => core.getInput('suggest-recheck', { required: false });

@@ -1,0 +1,133 @@
+import { CommitterMap } from '../src/interfaces'
+import { commentContent } from '../src/pullrequest/pullRequestCommentContent'
+import { isCommentSignedByUser } from '../src/pullrequest/signatureComment'
+import * as input from '../src/shared/getInputs'
+
+// Factory mock (not automock): loading the real src/octokit module requires a
+// GITHUB_TOKEN at import time; the matcher under test never touches it.
+jest.mock('../src/octokit', () => ({ octokit: {} }))
+jest.mock('../src/shared/getInputs')
+const mockedInput = jest.mocked(input)
+
+const committers: CommitterMap = {
+  signed: [],
+  notSigned: [{ name: 'contributor', id: 1 }],
+  unknown: []
+}
+
+function copyableSignature(comment: string): string | undefined {
+  return comment.match(/^(`{3,})\n([\s\S]*?)\n\1$/m)?.[2]
+}
+
+const fence = '```'
+
+function fencedCopy(signature: string): string {
+  return `${fence}\n${signature}\n${fence}`
+}
+
+function quoteReply(prompt: string): string {
+  return prompt
+    .split('\n')
+    .map(line => `> ${line}`)
+    .join('\n')
+}
+
+describe.each([
+  ['CLA', 'false'],
+  ['DCO', 'true']
+])('%s signature detection', (document, useDco) => {
+  beforeEach(() => {
+    jest.resetAllMocks()
+    mockedInput.getUseDcoFlag.mockReturnValue(useDco)
+    mockedInput.getPathToDocument.mockReturnValue(
+      'https://example.com/agreement'
+    )
+  })
+
+  test('accepts the signature copied out of the rendered prompt', () => {
+    const prompt = commentContent(false, committers)
+    const signature = copyableSignature(prompt)
+
+    expect(signature).toBe(
+      `I have read the ${document} Document and I hereby sign the ${document}`
+    )
+    expect(isCommentSignedByUser(signature!, 'contributor')).toBe(true)
+  })
+
+  test('accepts the signing block copied with its fences', () => {
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(isCommentSignedByUser(fencedCopy(signature), 'contributor')).toBe(
+      true
+    )
+  })
+
+  test('accepts the whole bot prompt pasted back as the comment', () => {
+    const prompt = commentContent(false, committers)
+
+    expect(isCommentSignedByUser(prompt, 'contributor')).toBe(true)
+  })
+
+  test('accepts a quote reply to the bot prompt', () => {
+    const prompt = commentContent(false, committers)
+
+    expect(isCommentSignedByUser(quoteReply(prompt), 'contributor')).toBe(true)
+  })
+
+  test('rejects comments without the signature phrase', () => {
+    expect(isCommentSignedByUser('LGTM!', 'contributor')).toBe(false)
+  })
+})
+
+describe('custom signature detection', () => {
+  beforeEach(() => {
+    jest.resetAllMocks()
+    mockedInput.getUseDcoFlag.mockReturnValue('false')
+    mockedInput.getPathToDocument.mockReturnValue(
+      'https://example.com/agreement'
+    )
+  })
+
+  test('accepts a fence-wrapped copy of the custom signing block', () => {
+    mockedInput.getCustomPrSignComment.mockReturnValue(
+      'I accept the terms of this agreement'
+    )
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(signature).toBe('I accept the terms of this agreement')
+    expect(isCommentSignedByUser(fencedCopy(signature), 'contributor')).toBe(
+      true
+    )
+  })
+
+  test('accepts a quote reply to a custom signing prompt', () => {
+    mockedInput.getCustomPrSignComment.mockReturnValue(
+      'I accept the terms of this agreement'
+    )
+    const prompt = commentContent(false, committers)
+
+    expect(isCommentSignedByUser(quoteReply(prompt), 'contributor')).toBe(true)
+  })
+
+  test('rejects the default phrase when a custom signature is configured', () => {
+    mockedInput.getCustomPrSignComment.mockReturnValue(
+      'I accept the terms of this agreement'
+    )
+
+    expect(
+      isCommentSignedByUser(
+        'I have read the CLA Document and I hereby sign the CLA',
+        'contributor'
+      )
+    ).toBe(false)
+  })
+
+  test('ignores the bot as a comment author', () => {
+    expect(
+      isCommentSignedByUser(
+        'I have read the CLA Document and I hereby sign the CLA',
+        'github-actions[bot]'
+      )
+    ).toBe(false)
+  })
+})
