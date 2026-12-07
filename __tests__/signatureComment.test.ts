@@ -74,6 +74,18 @@ describe.each([
     expect(isCommentSignedByUser(quoteReply(prompt), 'contributor')).toBe(true)
   })
 
+  test('accepts the signing block copied with tilde fences', () => {
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(isCommentSignedByUser(`~~~\n${signature}\n~~~`, 'contributor')).toBe(
+      true
+    )
+  })
+
+  test('rejects empty and whitespace-only comments', () => {
+    expect(isCommentSignedByUser('  \n\t ', 'contributor')).toBe(false)
+  })
+
   test('rejects comments without the signature phrase', () => {
     expect(isCommentSignedByUser('LGTM!', 'contributor')).toBe(false)
   })
@@ -132,6 +144,17 @@ describe('custom signature detection', () => {
         'contributor'
       )
     ).toBe(true)
+  })
+
+  test('accepts a quote reply with bare > separators around a multi-line custom signature', () => {
+    const signature = 'I accept the terms.\n\nI have read the document.'
+    mockedInput.getCustomPrSignComment.mockReturnValue(signature)
+    const quoted = signature
+      .split('\n')
+      .map(line => (line === '' ? '>' : `> ${line}`))
+      .join('\n')
+
+    expect(isCommentSignedByUser(quoted, 'contributor')).toBe(true)
   })
 
   test('rejects the default phrase when a custom signature is configured', () => {

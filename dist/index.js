@@ -912,7 +912,7 @@ exports.isCommentSignedByUser = isCommentSignedByUser;
 // the bot's prompt in a reply, or paste the whole prompt back. Remove quote markers
 // and code fences so the signature itself is what gets compared.
 function stripCodeFences(comment) {
-    const unquoted = comment.replace(/^>\s?/gm, '');
+    const unquoted = comment.replace(/^>[ \t]?/gm, '');
     // The closing fence must repeat the opening one, so inner fences of the same
     // or shorter length inside the signature do not truncate the block.
     const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/m);
