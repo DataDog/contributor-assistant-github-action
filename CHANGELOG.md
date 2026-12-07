@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- CLA and DCO signing prompts now show the signing text in a copyable code block
+  and explicitly ask contributors to post it as a new comment on the pull request.
+
 ## [2.6.2] - 2026-12-01
 
 ### Added
