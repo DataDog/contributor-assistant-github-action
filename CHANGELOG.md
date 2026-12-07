@@ -14,10 +14,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `custom-sign-instructions` input to override the instruction sentence shown
+  above the copyable signing block.
+
 ### Changed
 
 - CLA and DCO signing prompts now show the signing text in a copyable code block
   and explicitly ask contributors to post it as a new comment on the pull request.
+- Signature detection accepts the signature copied with its code fences (bare
+  fence lines, as the prompt renders them), with tilde fences, or quote-prefixed
+  as a reply to the signing block (replies of signatures that themselves begin
+  with quote markers or fence lines are not supported), and rejects comments that
+  contain anything beyond the signature itself; whitespace between words and a
+  hand-typed trailing period are ignored.
+- The README example workflow triggers on comments containing the signature
+  phrase, so fenced and quoted copies of the signing block run the check.
 
 ## [2.6.2] - 2026-12-01
 
