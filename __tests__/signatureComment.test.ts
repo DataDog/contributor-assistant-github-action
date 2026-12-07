@@ -111,6 +111,13 @@ describe.each([
     ).toBe(false)
   })
 
+  test('accepts a hand-typed signature with a trailing period', () => {
+    const signature =
+      `I have read the ${document} Document and I hereby sign the ${document}.`
+
+    expect(isCommentSignedByUser(signature, 'contributor')).toBe(true)
+  })
+
   test('rejects empty and whitespace-only comments', () => {
     expect(isCommentSignedByUser('  \n\t ', 'contributor')).toBe(false)
   })
@@ -186,6 +193,16 @@ describe('custom signature detection', () => {
     expect(
       isCommentSignedByUser(quoteReply(fencedCopy(signature)), 'contributor')
     ).toBe(true)
+  })
+
+  test('accepts a custom signature that begins with a fence line pasted bare', () => {
+    const signature = '```text\nI accept the terms.\n```'
+    mockedInput.getCustomPrSignComment.mockReturnValue(signature)
+
+    expect(copyableSignature(commentContent(false, committers))).toBe(
+      signature
+    )
+    expect(isCommentSignedByUser(signature, 'contributor')).toBe(true)
   })
 
   test('rejects the whole custom prompt pasted back as the comment', () => {

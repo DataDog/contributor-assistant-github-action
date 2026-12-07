@@ -62,38 +62,43 @@ export function isCommentSignedByUser(rawComment: string, commentAuthor: string)
     if (expected === undefined) {
         return false
     }
-    return normalizeComment(rawComment) === expected
+    // A comment counts as a signature only when it contains the signature itself and
+    // nothing else: pasted bare, wrapped in the code fences of the signing block, or
+    // quote-prefixed as a reply to the bot's signing block. Extra prose around it -
+    // including the whole bot prompt - is not consent. The unquoted fallback covers a
+    // custom signature that itself begins with a fence line.
+    const unquoted = rawComment.trim().toLowerCase().replace(/^>[ \t]?/gm, '')
+    return normalize(unwrapFences(unquoted)) === expected || normalize(unquoted) === expected
 }
 
 // The expected signature text: the custom signature when configured, otherwise
-// the default CLA or DCO phrase. Whitespace between words is insignificant.
+// the default CLA or DCO phrase.
 // using a `string` true or false purposely as github action input cannot have a boolean value
 function getExpectedSignature(): string | undefined {
     const customSignature = getCustomPrSignComment()
     if (customSignature) {
-        return customSignature.replace(/\s+/g, ' ').trim().toLowerCase()
+        return normalize(customSignature)
     }
     switch (getUseDcoFlag()) {
         case 'true':
-            return 'i have read the dco document and i hereby sign the dco'
+            return normalize('i have read the dco document and i hereby sign the dco')
         case 'false':
-            return 'i have read the cla document and i hereby sign the cla'
+            return normalize('i have read the cla document and i hereby sign the cla')
         default:
             return undefined
     }
 }
 
-// A comment counts as a signature only when it contains the signature itself and
-// nothing else: pasted bare, wrapped in the code fences of the signing block, or
-// quote-prefixed as a reply to the bot's signing block. Extra prose around it -
-// including the whole bot prompt - is not consent.
-function normalizeComment(rawComment: string): string {
-    const unquoted = rawComment.trim().toLowerCase().replace(/^>[ \t]?/gm, '')
-    // The whole comment must be one fenced block, so anything outside the fences
-    // keeps it from counting as a signature. The closing fence repeats the
-    // opening one, which pairs with the fence-lengthening logic in the prompt:
-    // inner fences inside the signature do not truncate the block.
+// Collapse insignificant whitespace (between words and around the text) and drop
+// one trailing period, as a contributor hand-typing the phrase might add.
+function normalize(text: string): string {
+    return text.toLowerCase().replace(/\s+/g, ' ').trim().replace(/\.$/, '')
+}
+
+// When the whole comment is one fenced block, its content is the signature. The
+// closing fence repeats the opening one, which pairs with the fence-lengthening
+// logic in the prompt: inner fences inside the signature do not truncate the block.
+function unwrapFences(unquoted: string): string {
     const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/)
-    const content = fenced ? fenced[2] : unquoted
-    return content.replace(/\s+/g, ' ').trim()
+    return fenced ? fenced[2] : unquoted
 }

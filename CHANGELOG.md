@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and explicitly ask contributors to post it as a new comment on the pull request.
 - Signature detection accepts the signature copied with its code fences, with
   tilde fences, or quote-prefixed as a reply to the signing block, and rejects
-  comments that contain anything beyond the signature itself.
+  comments that contain anything beyond the signature itself; whitespace between
+  words and a hand-typed trailing period are ignored.
 
 ## [2.6.2] - 2026-12-01
 
