@@ -118,6 +118,23 @@ describe.each([
     expect(isCommentSignedByUser(signature, 'contributor')).toBe(true)
   })
 
+  test('rejects dissent on the fence line of a fenced copy', () => {
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(
+      isCommentSignedByUser(
+        '``` I object to this agreement\n' + signature + '\n```',
+        'contributor'
+      )
+    ).toBe(false)
+    expect(
+      isCommentSignedByUser(
+        '```objecting\n' + signature + '\n```',
+        'contributor'
+      )
+    ).toBe(false)
+  })
+
   test('rejects empty and whitespace-only comments', () => {
     expect(isCommentSignedByUser('  \n\t ', 'contributor')).toBe(false)
   })
@@ -203,6 +220,16 @@ describe('custom signature detection', () => {
       signature
     )
     expect(isCommentSignedByUser(signature, 'contributor')).toBe(true)
+  })
+
+  test('accepts a custom signature with line-leading quote markers pasted bare and fenced', () => {
+    const signature = 'I accept the terms:\n> all of them\nDone.'
+    mockedInput.getCustomPrSignComment.mockReturnValue(signature)
+
+    expect(isCommentSignedByUser(signature, 'contributor')).toBe(true)
+    expect(isCommentSignedByUser(fencedCopy(signature), 'contributor')).toBe(
+      true
+    )
   })
 
   test('rejects the whole custom prompt pasted back as the comment', () => {

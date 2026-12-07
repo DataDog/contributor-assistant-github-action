@@ -65,10 +65,17 @@ export function isCommentSignedByUser(rawComment: string, commentAuthor: string)
     // A comment counts as a signature only when it contains the signature itself and
     // nothing else: pasted bare, wrapped in the code fences of the signing block, or
     // quote-prefixed as a reply to the bot's signing block. Extra prose around it -
-    // including the whole bot prompt - is not consent. The unquoted fallback covers a
-    // custom signature that itself begins with a fence line.
-    const unquoted = rawComment.trim().toLowerCase().replace(/^>[ \t]?/gm, '')
-    return normalize(unwrapFences(unquoted)) === expected || normalize(unquoted) === expected
+    // including the whole bot prompt and dissent on a fence line - is not consent.
+    // The raw comparison keeps a custom signature whose own lines begin with quote
+    // markers or fence lines working when pasted bare or fence-wrapped; quoted replies
+    // of such signatures are ambiguous by nature and stay unsupported.
+    const raw = rawComment.trim().toLowerCase()
+    const unquoted = raw.replace(/^>[ \t]?/gm, '')
+    return (
+        normalize(unwrapFences(raw)) === expected ||
+        normalize(unwrapFences(unquoted)) === expected ||
+        normalize(raw) === expected
+    )
 }
 
 // The expected signature text: the custom signature when configured, otherwise
@@ -96,9 +103,11 @@ function normalize(text: string): string {
 }
 
 // When the whole comment is one fenced block, its content is the signature. The
-// closing fence repeats the opening one, which pairs with the fence-lengthening
-// logic in the prompt: inner fences inside the signature do not truncate the block.
-function unwrapFences(unquoted: string): string {
-    const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/)
-    return fenced ? fenced[2] : unquoted
+// opening fence must be bare (fence characters only, as the prompt renders), so
+// text on the fence line cannot smuggle in dissent; the closing fence repeats the
+// opening one, which pairs with the fence-lengthening logic in the prompt: inner
+// fences inside the signature do not truncate the block.
+function unwrapFences(text: string): string {
+    const fenced = text.match(/^\s*(`{3,}|~{3,})[ \t]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/)
+    return fenced ? fenced[2] : text
 }
