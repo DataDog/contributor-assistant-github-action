@@ -3,11 +3,12 @@ import { commentContent } from '../src/pullrequest/pullRequestCommentContent'
 import { isCommentSignedByUser } from '../src/pullrequest/signatureComment'
 import * as input from '../src/shared/getInputs'
 
+jest.mock('../src/shared/getInputs')
+const mockedInput = jest.mocked(input)
+
 // Factory mock (not automock): loading the real src/octokit module requires a
 // GITHUB_TOKEN at import time; the matcher under test never touches it.
 jest.mock('../src/octokit', () => ({ octokit: {} }))
-jest.mock('../src/shared/getInputs')
-const mockedInput = jest.mocked(input)
 
 const committers: CommitterMap = {
   signed: [],
@@ -62,24 +63,52 @@ describe.each([
     )
   })
 
-  test('accepts the whole bot prompt pasted back as the comment', () => {
-    const prompt = commentContent(false, committers)
-
-    expect(isCommentSignedByUser(prompt, 'contributor')).toBe(true)
-  })
-
-  test('accepts a quote reply to the bot prompt', () => {
-    const prompt = commentContent(false, committers)
-
-    expect(isCommentSignedByUser(quoteReply(prompt), 'contributor')).toBe(true)
-  })
-
   test('accepts the signing block copied with tilde fences', () => {
     const signature = copyableSignature(commentContent(false, committers))!
 
-    expect(isCommentSignedByUser(`~~~\n${signature}\n~~~`, 'contributor')).toBe(
-      true
-    )
+    expect(
+      isCommentSignedByUser(`~~~\n${signature}\n~~~`, 'contributor')
+    ).toBe(true)
+  })
+
+  test('accepts a quote reply to the signing block', () => {
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(
+      isCommentSignedByUser(quoteReply(fencedCopy(signature)), 'contributor')
+    ).toBe(true)
+  })
+
+  test('accepts irregular whitespace between the signature words', () => {
+    const spaced =
+      `i  have read  the ${document} document and i hereby sign the ${document}`
+
+    expect(isCommentSignedByUser(spaced, 'contributor')).toBe(true)
+  })
+
+  test('rejects the whole bot prompt pasted back as the comment', () => {
+    const prompt = commentContent(false, committers)
+
+    expect(isCommentSignedByUser(prompt, 'contributor')).toBe(false)
+  })
+
+  test('rejects the signature followed by dissenting prose', () => {
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(
+      isCommentSignedByUser(`${signature}\n\nActually, I don't agree.`, 'contributor')
+    ).toBe(false)
+  })
+
+  test('rejects the signature embedded in a longer comment', () => {
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(
+      isCommentSignedByUser(
+        `Some context first.\n${signature}\nAnd some closing remarks.`,
+        'contributor'
+      )
+    ).toBe(false)
   })
 
   test('rejects empty and whitespace-only comments', () => {
@@ -110,15 +139,6 @@ describe('custom signature detection', () => {
     expect(isCommentSignedByUser(fencedCopy(signature), 'contributor')).toBe(
       true
     )
-  })
-
-  test('accepts a quote reply to a custom signing prompt', () => {
-    mockedInput.getCustomPrSignComment.mockReturnValue(
-      'I accept the terms of this agreement'
-    )
-    const prompt = commentContent(false, committers)
-
-    expect(isCommentSignedByUser(quoteReply(prompt), 'contributor')).toBe(true)
   })
 
   test('accepts a fence-containing custom signature pasted bare', () => {
@@ -155,6 +175,25 @@ describe('custom signature detection', () => {
       .join('\n')
 
     expect(isCommentSignedByUser(quoted, 'contributor')).toBe(true)
+  })
+
+  test('accepts a quote reply to a custom signing block', () => {
+    mockedInput.getCustomPrSignComment.mockReturnValue(
+      'I accept the terms of this agreement'
+    )
+    const signature = copyableSignature(commentContent(false, committers))!
+
+    expect(
+      isCommentSignedByUser(quoteReply(fencedCopy(signature)), 'contributor')
+    ).toBe(true)
+  })
+
+  test('rejects the whole custom prompt pasted back as the comment', () => {
+    mockedInput.getCustomPrSignComment.mockReturnValue(
+      'I accept the terms of this agreement'
+    )
+
+    expect(isCommentSignedByUser(commentContent(false, committers), 'contributor')).toBe(false)
   })
 
   test('rejects the default phrase when a custom signature is configured', () => {

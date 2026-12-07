@@ -58,35 +58,42 @@ export function isCommentSignedByUser(rawComment: string, commentAuthor: string)
     if (commentAuthor === 'github-actions[bot]') {
         return false
     }
-    const comment = rawComment.trim().toLowerCase()
+    const expected = getExpectedSignature()
+    if (expected === undefined) {
+        return false
+    }
+    return normalizeComment(rawComment) === expected
+}
+
+// The expected signature text: the custom signature when configured, otherwise
+// the default CLA or DCO phrase. Whitespace between words is insignificant.
+// using a `string` true or false purposely as github action input cannot have a boolean value
+function getExpectedSignature(): string | undefined {
     const customSignature = getCustomPrSignComment()
     if (customSignature) {
-        const signature = customSignature.toLowerCase()
-        // The bare paste keeps the raw comparison (a signature may itself contain
-        // Markdown fences); the stripped comparison accepts fenced copies and
-        // quote replies of the bot's signing prompt.
-        return signature === comment || signature === stripCodeFences(comment)
+        return customSignature.replace(/\s+/g, ' ').trim().toLowerCase()
     }
-    // using a `string` true or false purposely as github action input cannot have a boolean value
-    // the `m` flag lets the signature line match inside multi-line comments such as
-    // fenced copies of the signing block or quote replies to the bot's prompt
     switch (getUseDcoFlag()) {
         case 'true':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*dco \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*dco.*$/m) !== null
+            return 'i have read the dco document and i hereby sign the dco'
         case 'false':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*cla \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*cla.*$/m) !== null
+            return 'i have read the cla document and i hereby sign the cla'
         default:
-            return false
+            return undefined
     }
 }
 
-// Contributors may copy the fenced signing block including its fence lines, quote
-// the bot's prompt in a reply, or paste the whole prompt back. Remove quote markers
-// and code fences so the signature itself is what gets compared.
-function stripCodeFences(comment: string): string {
-    const unquoted = comment.replace(/^>[ \t]?/gm, '')
-    // The closing fence must repeat the opening one, so inner fences of the same
-    // or shorter length inside the signature do not truncate the block.
-    const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/m)
-    return fenced ? fenced[2].trim() : unquoted
+// A comment counts as a signature only when it contains the signature itself and
+// nothing else: pasted bare, wrapped in the code fences of the signing block, or
+// quote-prefixed as a reply to the bot's signing block. Extra prose around it -
+// including the whole bot prompt - is not consent.
+function normalizeComment(rawComment: string): string {
+    const unquoted = rawComment.trim().toLowerCase().replace(/^>[ \t]?/gm, '')
+    // The whole comment must be one fenced block, so anything outside the fences
+    // keeps it from counting as a signature. The closing fence repeats the
+    // opening one, which pairs with the fence-lengthening logic in the prompt:
+    // inner fences inside the signature do not truncate the block.
+    const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/)
+    const content = fenced ? fenced[2] : unquoted
+    return content.replace(/\s+/g, ' ').trim()
 }
