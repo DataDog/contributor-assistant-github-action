@@ -75,8 +75,20 @@ CLA action workflow will be triggered on all Pull Request `opened, synchronize, 
 
 #### 3. Signing the CLA
 
-CLA workflow creates a comment on Pull Request asking contributors who have not signed  CLA to sign and also fails the pull request status check with a `failure`. The contributors are requested to sign the CLA within the pull request by copy and pasting **"I have read the CLA Document and I hereby sign the CLA"** as a Pull Request comment like below.
-If the contributor has already signed the CLA, then the PR status will pass with `success`. <br/>
+If a contributor has not signed the CLA, the workflow posts a comment with signing instructions and marks the pull request status check as `failure` until all contributors have signed.
+
+To sign:
+
+1. Read the CLA linked in the bot's comment.
+2. Copy the signing text from the code block in that comment. The default text is:
+
+   ```text
+   I have read the CLA Document and I hereby sign the CLA
+   ```
+
+3. Paste the text into a **new comment on the same pull request** and submit it.
+
+The bot records the signature and updates the check. Once all contributors have signed, the check passes with `success`. Contributors who have already signed do not need to sign again.
 
 ##### Demo for step 2 and 3
 

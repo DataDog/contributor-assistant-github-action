@@ -665,6 +665,12 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.commentContent = void 0;
 const input = __importStar(__nccwpck_require__(3611));
 const pr_sign_comment_1 = __nccwpck_require__(6718);
+function signingInstructions(signature) {
+    // Keep custom signatures containing Markdown fences inside a single copyable block.
+    const backticks = signature.match(/`+/g) || [];
+    const fence = '`'.repeat(Math.max(3, ...backticks.map(run => run.length + 1)));
+    return `After reading the document, copy the text below and post it as a **new comment on this pull request**:\n\n${fence}\n${signature}\n${fence}\n\n`;
+}
 function commentContent(signed, committerMap) {
     // using a `string` true or false purposely as github action input cannot have a boolean value
     if (input.getUseDcoFlag() == 'true') {
@@ -686,12 +692,8 @@ function dco(signed, committerMap) {
         committersCount = committerMap.signed.length + committerMap.notSigned.length;
     }
     let you = committersCount > 1 ? `you all` : `you`;
-    let lineOne = (input.getCustomNotSignedPrComment() || `<br/>Thank you for your submission, we really appreciate it. Like many open-source projects, we ask that $you sign our [Developer Certificate of Origin](${input.getPathToDocument()}) before we can accept your contribution. You can sign the DCO by just posting a Pull Request Comment same as the below format.<br/>`).replace('$you', you);
-    let text = `${lineOne}
-   - - -
-   ${input.getCustomPrSignComment() || "I have read the DCO Document and I hereby sign the DCO"}
-   - - -
-   `;
+    let lineOne = (input.getCustomNotSignedPrComment() || `Thank you for your contribution! We ask that $you read and sign our [Developer Certificate of Origin](${input.getPathToDocument()}) before we can accept your contribution.`).replace('$you', you);
+    let text = `${lineOne}\n\n${signingInstructions(input.getCustomPrSignComment() || "I have read the DCO Document and I hereby sign the DCO")}`;
     if (committersCount > 1 && committerMap && committerMap.signed && committerMap.notSigned) {
         text += `**${committerMap.signed.length}** out of **${committerMap.signed.length + committerMap.notSigned.length}** committers have signed the DCO.`;
         committerMap.signed.forEach(signedCommitter => { text += `<br/>:white_check_mark: (${signedCommitter.name})[https://github.com/${signedCommitter.name}]`; });
@@ -723,12 +725,8 @@ function cla(signed, committerMap) {
         committersCount = committerMap.signed.length + committerMap.notSigned.length;
     }
     let you = committersCount > 1 ? `you all` : `you`;
-    let lineOne = (input.getCustomNotSignedPrComment() || `<br/>Thank you for your submission, we really appreciate it. Like many open-source projects, we ask that $you sign our [Contributor License Agreement](${input.getPathToDocument()}) before we can accept your contribution. You can sign the CLA by just posting a Pull Request Comment same as the below format.<br/>`).replace('$you', you);
-    let text = `${lineOne}
-   - - -
-   ${(0, pr_sign_comment_1.getPrSignComment)()}
-   - - -
-   `;
+    let lineOne = (input.getCustomNotSignedPrComment() || `Thank you for your contribution! We ask that $you read and sign our [Contributor License Agreement](${input.getPathToDocument()}) before we can accept your contribution.`).replace('$you', you);
+    let text = `${lineOne}\n\n${signingInstructions((0, pr_sign_comment_1.getPrSignComment)())}`;
     if (committersCount > 1 && committerMap && committerMap.signed && committerMap.notSigned) {
         text += `**${committerMap.signed.length}** out of **${committerMap.signed.length + committerMap.notSigned.length}** committers have signed the CLA.`;
         committerMap.signed.forEach(signedCommitter => { text += `<br/>:white_check_mark: (${signedCommitter.name})[https://github.com/${signedCommitter.name}]`; });
