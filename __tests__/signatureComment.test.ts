@@ -109,6 +109,31 @@ describe('custom signature detection', () => {
     expect(isCommentSignedByUser(quoteReply(prompt), 'contributor')).toBe(true)
   })
 
+  test('accepts a fence-containing custom signature pasted bare', () => {
+    const signature =
+      'I agree to the `terms`.\n\n```text\nThese are my terms.\n```'
+    mockedInput.getCustomPrSignComment.mockReturnValue(signature)
+
+    expect(copyableSignature(commentContent(false, committers))).toBe(
+      signature
+    )
+    expect(isCommentSignedByUser(signature, 'contributor')).toBe(true)
+  })
+
+  test('accepts a fenced copy of a fence-containing custom signature', () => {
+    const signature =
+      'I agree to the `terms`.\n\n```text\nThese are my terms.\n```'
+    mockedInput.getCustomPrSignComment.mockReturnValue(signature)
+    const blockFence = '`'.repeat(4)
+
+    expect(
+      isCommentSignedByUser(
+        `${blockFence}\n${signature}\n${blockFence}`,
+        'contributor'
+      )
+    ).toBe(true)
+  })
+
   test('rejects the default phrase when a custom signature is configured', () => {
     mockedInput.getCustomPrSignComment.mockReturnValue(
       'I accept the terms of this agreement'

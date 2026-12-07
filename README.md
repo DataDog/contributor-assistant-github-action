@@ -149,7 +149,7 @@ This PAT should have repo scope and is only required if you have configured to s
 | `signed-commit-message`   | _optional_ | Commit message when a new contributor signs the CLA in a Pull Request. |  $contributorName has signed the CLA in $pullRequestNo |
 | `custom-notsigned-prcomment`   | _optional_ | Introductory Pull Request comment to ask new contributors to sign. | Thank you for your contribution and please kindly read and sign our $pathToCLADocument |
 | `custom-pr-sign-comment`   | _optional_ | The signature to be committed in order to sign the CLA. | I have read the Developer Terms Document and I hereby accept the Terms |
-| `custom-sign-instructions`   | _optional_ | Instruction sentence shown above the copyable signing block in the PR comment. | After reading the document, copy the text below and post it as a **new comment on this pull request** |
+| `custom-sign-instructions`   | _optional_ | Instruction sentence shown above the copyable signing block in the PR comment. | After reading the document, copy the text below and post it as a **new comment on this pull request**: |
 | `custom-allsigned-prcomment`   | _optional_ | pull request comment when everyone has signed | All Contributors have signed the CLA. |
 | `lock-pullrequest-aftermerge`   | _optional_ | Boolean input for locking the pull request after merging. Default is set to `true`.  It is highly recommended to lock the Pull Request after merging so that the Contributors won't be able to revoke their signature comments after merge | false |
 | `suggest-recheck`   | _optional_ | Boolean input for indicating if the action's comment should suggest that users comment `recheck`. Default is set to `true`. | false |

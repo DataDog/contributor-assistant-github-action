@@ -889,7 +889,11 @@ function isCommentSignedByUser(rawComment, commentAuthor) {
     const comment = rawComment.trim().toLowerCase();
     const customSignature = (0, getInputs_1.getCustomPrSignComment)();
     if (customSignature) {
-        return customSignature.toLowerCase() === stripCodeFences(comment);
+        const signature = customSignature.toLowerCase();
+        // The bare paste keeps the raw comparison (a signature may itself contain
+        // Markdown fences); the stripped comparison accepts fenced copies and
+        // quote replies of the bot's signing prompt.
+        return signature === comment || signature === stripCodeFences(comment);
     }
     // using a `string` true or false purposely as github action input cannot have a boolean value
     // the `m` flag lets the signature line match inside multi-line comments such as
@@ -909,7 +913,9 @@ exports.isCommentSignedByUser = isCommentSignedByUser;
 // and code fences so the signature itself is what gets compared.
 function stripCodeFences(comment) {
     const unquoted = comment.replace(/^>\s?/gm, '');
-    const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(`{3,}|~{3,})[ \t]*$/m);
+    // The closing fence must repeat the opening one, so inner fences of the same
+    // or shorter length inside the signature do not truncate the block.
+    const fenced = unquoted.match(/^\s*(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/m);
     return fenced ? fenced[2].trim() : unquoted;
 }
 
