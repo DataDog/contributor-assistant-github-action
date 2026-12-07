@@ -69,7 +69,9 @@ export function isCommentSignedByUser(rawComment: string, commentAuthor: string)
     // The raw comparison keeps a custom signature whose own lines begin with quote
     // markers or fence lines working when pasted bare or fence-wrapped; quoted replies
     // of such signatures are ambiguous by nature and stay unsupported.
-    const raw = rawComment.trim().toLowerCase()
+    // Normalize line endings first: comment bodies may arrive with CRLF breaks,
+    // and the fence and quote handling below works on LF lines only.
+    const raw = rawComment.replace(/\r\n?/g, '\n').trim().toLowerCase()
     const unquoted = raw.replace(/^>[ \t]?/gm, '')
     return (
         normalize(unwrapFences(raw)) === expected ||

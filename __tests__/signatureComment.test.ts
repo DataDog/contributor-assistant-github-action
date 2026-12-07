@@ -135,6 +135,18 @@ describe.each([
     ).toBe(false)
   })
 
+  test('accepts fence-wrapped and quoted copies with CRLF line endings', () => {
+    const signature = copyableSignature(commentContent(false, committers))!
+    const crlf = (text: string) => text.replace(/\n/g, '\r\n')
+
+    expect(
+      isCommentSignedByUser(crlf(fencedCopy(signature)), 'contributor')
+    ).toBe(true)
+    expect(
+      isCommentSignedByUser(crlf(quoteReply(fencedCopy(signature))), 'contributor')
+    ).toBe(true)
+  })
+
   test('rejects empty and whitespace-only comments', () => {
     expect(isCommentSignedByUser('  \n\t ', 'contributor')).toBe(false)
   })
