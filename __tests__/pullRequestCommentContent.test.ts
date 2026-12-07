@@ -22,27 +22,40 @@ describe.each([
   beforeEach(() => {
     jest.resetAllMocks()
     mockedInput.getUseDcoFlag.mockReturnValue(useDco)
-    mockedInput.getPathToDocument.mockReturnValue('https://example.com/agreement')
+    mockedInput.getPathToDocument.mockReturnValue(
+      'https://example.com/agreement'
+    )
   })
 
   test('explains where to post and provides only the signature in a copyable block', () => {
     const comment = commentContent(false, committers)
 
-    expect(comment).toContain(`[${documentName}](https://example.com/agreement)`)
+    expect(comment).toContain(
+      `[${documentName}](https://example.com/agreement)`
+    )
     expect(comment).toContain('After reading the document, copy the text below')
-    expect(comment).toContain('post it as a **new comment on this pull request**')
-    expect(copyableSignature(comment)).toBe(`I have read the ${document} Document and I hereby sign the ${document}`)
+    expect(comment).toContain(
+      'post it as a **new comment on this pull request**'
+    )
+    expect(copyableSignature(comment)).toBe(
+      `I have read the ${document} Document and I hereby sign the ${document}`
+    )
   })
 
   test('keeps custom introductory and signing text, including Markdown fences', () => {
-    const signature = 'I agree to the `terms`.\n\n```text\nThese are my terms.\n```'
-    mockedInput.getCustomNotSignedPrComment.mockReturnValue('Welcome, $you! Please read our agreement.')
+    const signature =
+      'I agree to the `terms`.\n\n```text\nThese are my terms.\n```'
+    mockedInput.getCustomNotSignedPrComment.mockReturnValue(
+      'Welcome, $you! Please read our agreement.'
+    )
     mockedInput.getCustomPrSignComment.mockReturnValue(signature)
 
     const comment = commentContent(false, committers)
 
     expect(comment).toContain('Welcome, you! Please read our agreement.')
-    expect(comment).toContain('post it as a **new comment on this pull request**')
+    expect(comment).toContain(
+      'post it as a **new comment on this pull request**'
+    )
     expect(copyableSignature(comment)).toBe(signature)
   })
 
@@ -54,10 +67,16 @@ describe.each([
       unknown: [{ name: 'unknown-contributor', id: 3 }]
     })
 
-    expect(copyableSignature(comment)).toBe(`I have read the ${document} Document and I hereby sign the ${document}`)
-    expect(comment).toContain(`**1** out of **2** committers have signed the ${document}.`)
+    expect(copyableSignature(comment)).toBe(
+      `I have read the ${document} Document and I hereby sign the ${document}`
+    )
+    expect(comment).toContain(
+      `**1** out of **2** committers have signed the ${document}.`
+    )
     expect(comment).toContain(':x: @contributor')
-    expect(comment).toContain('**unknown-contributor** seems not to be a GitHub user.')
+    expect(comment).toContain(
+      '**unknown-contributor** seems not to be a GitHub user.'
+    )
     expect(comment).toContain('commenting **recheck**')
   })
 
@@ -68,7 +87,11 @@ describe.each([
     expect(copyableSignature(comment)).toBeUndefined()
     expect(comment).not.toContain('new comment')
 
-    mockedInput.getCustomAllSignedPrComment.mockReturnValue('Everyone has signed. Thank you!')
-    expect(commentContent(true, committers)).toContain('Everyone has signed. Thank you!')
+    mockedInput.getCustomAllSignedPrComment.mockReturnValue(
+      'Everyone has signed. Thank you!'
+    )
+    expect(commentContent(true, committers)).toContain(
+      'Everyone has signed. Thank you!'
+    )
   })
 })
