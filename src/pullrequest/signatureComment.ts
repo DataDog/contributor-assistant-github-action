@@ -54,20 +54,62 @@ export default async function signatureWithPRComment(committerMap: CommitterMap,
 
 }
 
-function isCommentSignedByUser(comment: string, commentAuthor: string): boolean {
+export function isCommentSignedByUser(rawComment: string, commentAuthor: string): boolean {
     if (commentAuthor === 'github-actions[bot]') {
         return false
     }
-    if (getCustomPrSignComment() !== "") {
-        return getCustomPrSignComment().toLowerCase() === comment
+    const expected = getExpectedSignature()
+    if (expected === undefined) {
+        return false
     }
-    // using a `string` true or false purposely as github action input cannot have a boolean value
+    // A comment counts as a signature only when it contains the signature itself and
+    // nothing else: pasted bare, wrapped in the code fences of the signing block, or
+    // quote-prefixed as a reply to the bot's signing block. Extra prose around it -
+    // including the whole bot prompt and dissent on a fence line - is not consent.
+    // The raw comparison keeps a custom signature whose own lines begin with quote
+    // markers or fence lines working when pasted bare or fence-wrapped; quoted replies
+    // of such signatures are ambiguous by nature and stay unsupported.
+    // Normalize line endings first: comment bodies may arrive with CRLF breaks,
+    // and the fence and quote handling below works on LF lines only.
+    const raw = rawComment.replace(/\r\n?/g, '\n').trim().toLowerCase()
+    const unquoted = raw.replace(/^>[ \t]?/gm, '')
+    return (
+        normalize(unwrapFences(raw)) === expected ||
+        normalize(unwrapFences(unquoted)) === expected ||
+        normalize(raw) === expected
+    )
+}
+
+// The expected signature text: the custom signature when configured, otherwise
+// the default CLA or DCO phrase.
+// using a `string` true or false purposely as github action input cannot have a boolean value
+function getExpectedSignature(): string | undefined {
+    const customSignature = getCustomPrSignComment()
+    if (customSignature) {
+        return normalize(customSignature)
+    }
     switch (getUseDcoFlag()) {
         case 'true':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*dco \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*dco.*$/) !== null
+            return normalize('i have read the dco document and i hereby sign the dco')
         case 'false':
-            return comment.match(/^.*i \s*have \s*read \s*the \s*cla \s*document \s*and \s*i \s*hereby \s*sign \s*the \s*cla.*$/) !== null
+            return normalize('i have read the cla document and i hereby sign the cla')
         default:
-            return false
+            return undefined
     }
+}
+
+// Collapse insignificant whitespace (between words and around the text) and drop
+// one trailing period, as a contributor hand-typing the phrase might add.
+function normalize(text: string): string {
+    return text.toLowerCase().replace(/\s+/g, ' ').trim().replace(/\.$/, '')
+}
+
+// When the whole comment is one fenced block, its content is the signature. The
+// opening fence must be bare (fence characters only, as the prompt renders), so
+// text on the fence line cannot smuggle in dissent; the closing fence repeats the
+// opening one, which pairs with the fence-lengthening logic in the prompt: inner
+// fences inside the signature do not truncate the block.
+function unwrapFences(text: string): string {
+    const fenced = text.match(/^\s*(`{3,}|~{3,})[ \t]*\n([\s\S]*?)\n[ \t]*(\1)[ \t]*$/)
+    return fenced ? fenced[2] : text
 }

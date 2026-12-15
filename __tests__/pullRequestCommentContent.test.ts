@@ -59,6 +59,22 @@ describe.each([
     expect(copyableSignature(comment)).toBe(signature)
   })
 
+  test('uses custom signing instructions when provided', () => {
+    mockedInput.getCustomSignInstructions.mockReturnValue(
+      'Copy the text below and send it as a new comment.'
+    )
+
+    const comment = commentContent(false, committers)
+
+    expect(comment).toContain(
+      'Copy the text below and send it as a new comment.'
+    )
+    expect(comment).not.toContain('After reading the document')
+    expect(copyableSignature(comment)).toBe(
+      `I have read the ${document} Document and I hereby sign the ${document}`
+    )
+  })
+
   test('keeps contributor status and recheck instructions outside the signature block', () => {
     mockedInput.suggestRecheck.mockReturnValue('true')
     const comment = commentContent(false, {
